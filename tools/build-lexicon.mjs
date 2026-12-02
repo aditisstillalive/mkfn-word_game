@@ -47,7 +47,12 @@ for (const w of [...words].sort()) {
   if (!byLetter.has(w[0])) byLetter.set(w[0], []);
   byLetter.get(w[0]).push(w);
 }
-const lines = ['# Spindle lexicon: SCOWL (c) 2000-2011 Kevin Atkinson, permissive licence, see README.md. 3-6 letters, one line per first letter.'];
+// The header carries SCOWL's own copyright and permission notice, since only game/ ships.
+const lines = [
+  '# Spindle lexicon: words of 3-6 letters from SCOWL (Spell Checker Oriented Word Lists), one line per first letter.',
+  '# Copyright 2000-2011 by Kevin Atkinson. Permission to use, copy, modify, distribute and sell these word lists, the associated scripts, the output created from the scripts, and its documentation for any purpose is hereby granted without fee, provided that the above copyright notice appears in all copies and that both that copyright notice and this permission notice appear in supporting documentation. Kevin Atkinson makes no representations about the suitability of this array for any purpose. It is provided "as is" without express or implied warranty.',
+  '# Parts of SCOWL derive from Moby Words II by Grady Ward, placed in the public domain. Filtered for Spindle by tools/build-lexicon.mjs.',
+];
 for (const [letter, list] of byLetter) lines.push(`${letter}: ${list.join(' ')}`);
 writeFileSync(new URL('../game/data/lexicon.txt', import.meta.url), lines.join('\n') + '\n');
 console.log(`lexicon.txt: ${words.size} words on ${byLetter.size} lines`);
