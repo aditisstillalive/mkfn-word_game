@@ -17,7 +17,7 @@ function exampleSpin(lexicon) {
 
 const tiles = (word, changed = -1) => [...word].map((c, i) => `<span class="t${i === changed ? ' changed' : ''}">${c}</span>`).join('');
 
-export function renderHowtoCard(app, { onPlay, onPractice, onClose }) {
+export function renderHowtoCard(app, { onPlay, onPractice, onDaily, onClose }) {
   const overlay = document.getElementById('overlay');
   const ex = exampleSpin(app.lexicon);
   const sum = ex.fresh.map((w) => wordValue(w, false)).join(' + ');
@@ -51,13 +51,18 @@ export function renderHowtoCard(app, { onPlay, onPractice, onClose }) {
       </div>
       <div class="buttons">
         <button class="btn" data-act="play">${playLabel} <span class="kbd">Enter</span></button>
-        <button class="btn ghost" data-act="practice">Random practice lock <span class="kbd">P</span></button>
+        ${app.mode === 'practice'
+          ? '<button class="btn ghost" data-act="daily">Back to today\'s lock <span class="kbd">D</span></button>'
+          : '<button class="btn ghost" data-act="practice">Random practice lock <span class="kbd">P</span></button>'}
         <span class="hint">New lock every day at midnight · same lock for everyone · streaks saved on this computer</span>
       </div>
     </div>`;
   overlay.classList.remove('hidden');
   overlay.querySelector('[data-act=play]').onclick = onPlay;
-  overlay.querySelector('[data-act=practice]').onclick = onPractice;
+  const practice = overlay.querySelector('[data-act=practice]');
+  if (practice) practice.onclick = onPractice;
+  const daily = overlay.querySelector('[data-act=daily]');
+  if (daily) daily.onclick = onDaily;
   overlay.onclick = (e) => { if (e.target === overlay) onClose(); };
 }
 

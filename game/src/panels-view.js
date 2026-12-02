@@ -62,17 +62,21 @@ export function renderRulesPanel(app) {
 export function renderSpinLog(game) {
   const W = 588, H = 62, slots = Math.max(TURN_BUDGET, game.history.length);
   const bw = W / slots;
+  // With free spins the bars narrow; gaps and ×N labels shrink with them so labels never collide.
+  const pad = Math.min(4, bw * 0.18);
+  const labelSize = Math.min(10.5, bw * 0.55);
   const top = Math.max(60, ...game.history.map((h) => h.points));
   const bars = game.history.map((h, i) => {
     const bh = h.points ? Math.max(4, ((H - 30) * Math.sqrt(h.points)) / Math.sqrt(top)) : 2;
     const fill = h.keys.length ? '#ffd968' : h.mult >= 3 ? '#d27744' : h.mult === 2 ? '#f0bd55' : h.points ? '#6fd0a8' : '#3a463f';
-    const x = i * bw + 2;
-    const tag = h.mult >= 2 ? `<text x="${x + (bw - 4) / 2}" y="${H - 18 - bh - 3}" fill="#f3e8cf" font-size="10.5" font-weight="700" text-anchor="middle">×${h.mult}</text>` : '';
-    return `<rect x="${x}" y="${H - 16 - bh}" width="${bw - 4}" height="${bh}" rx="2.5" fill="${fill}"/>${tag}${h.refund ? `<circle cx="${x + (bw - 4) / 2}" cy="${H - 8}" r="3" fill="#6fd0a8"/>` : ''}`;
+    const x = i * bw + pad / 2;
+    const cx = x + (bw - pad) / 2;
+    const tag = h.mult >= 2 ? `<text x="${cx}" y="${H - 18 - bh - 3}" fill="#f3e8cf" font-size="${labelSize.toFixed(1)}" font-weight="700" text-anchor="middle">×${h.mult}</text>` : '';
+    return `<rect x="${x}" y="${H - 16 - bh}" width="${bw - pad}" height="${bh}" rx="2.5" fill="${fill}"/>${tag}${h.refund ? `<circle cx="${cx}" cy="${H - 8}" r="${Math.min(3, bw * 0.2).toFixed(1)}" fill="#6fd0a8"/>` : ''}`;
   }).join('');
   const empty = Array.from({ length: Math.max(0, slots - game.history.length) }, (_, j) => {
-    const x = (game.history.length + j) * bw + 2;
-    return `<rect x="${x}" y="${H - 18}" width="${bw - 4}" height="2" fill="#2c3a33"/>`;
+    const x = (game.history.length + j) * bw + pad / 2;
+    return `<rect x="${x}" y="${H - 18}" width="${bw - pad}" height="2" fill="#2c3a33"/>`;
   }).join('');
   document.getElementById('spin-log').innerHTML = `
     <div class="spin-log-head"><span>SPIN LOG · points per spin</span><span><i style="background:#6fd0a8"></i>word <i style="background:#f0bd55"></i>×2 <i style="background:#d27744"></i>×3+ <i style="background:#ffd968"></i>key · dot = free spin</span></div>
@@ -107,6 +111,22 @@ export function renderWordsPanel(app, reveal = false) {
     <div class="len-bars"><h2>Words found <span class="count">${game.found.size}/${lock.words.size}</span></h2>${bars}</div>
     <h2 style="margin:0">Word log <span class="count" style="font-size:13px;color:var(--muted)">newest first · spin no.</span></h2>
     <div class="found-words">${chips}</div>`;
+  fitWordLog(document.querySelector('#words-panel .found-words'), list.length);
+}
+
+/** Keeps the newest chips that fit the log's box and ends it with a "+N earlier" count of the rest. */
+function fitWordLog(box, total) {
+  const chips = [...box.querySelectorAll('.word-chip')];
+  if (box.scrollHeight <= box.clientHeight + 1 && chips.length === total) return;
+  const more = document.createElement('span');
+  more.className = 'word-chip more-chip';
+  box.appendChild(more);
+  let shown = chips.length;
+  do {
+    more.textContent = `+${total - shown} earlier`;
+    if (box.scrollHeight <= box.clientHeight + 1) break;
+    chips[--shown].remove();
+  } while (shown > 0);
 }
 
 /** The banner over the rings: what the last spin did, or what to do first. */

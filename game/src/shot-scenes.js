@@ -69,10 +69,10 @@ export function runShotScene(name, app, api) {
   try { localStorage.clear(); } catch { /* storage refused: scenes still render */ }
   document.body.classList.add('shot');
   setMuted(true);
-  if (name !== 'howto') seedWeek(app, 6);
+  seedWeek(app, 6);
   api.startDaily();
   if (name === 'howto') {
-    followRoute(app, api, (r, g) => g.spinsTaken >= 3);
+    // A returning player opening today's lock: streak running, no spin made yet.
     api.showHowto();
   } else if (name === 'play') {
     // The cover: the biggest combo between spins 9 and 16 that is not a key (the key has its own shot).
@@ -82,11 +82,17 @@ export function runShotScene(name, app, api) {
     const at = pickMoment(app, 6, 40, (r) => (r.keys.length ? 1000 - r.points : -Infinity));
     followRoute(app, api, (r, g) => g.spinsTaken >= at);
   } else if (name === 'end') {
-    let seed = 11;
-    const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    followRoute(app, api, (r, g) => g.spinsTaken >= 12);
-    const rest = playGreedy(LockGame.replay(app.lock, app.lexicon, app.game.moves), rng, 0.9);
-    for (const [ring, to] of rest.moves.slice(app.game.moves.length)) api.spin(ring, to);
+    // A round that beats par without matching the locksmith: the shortest stretch of the locksmith's
+    // route, finished by a greedy player, whose final score lands at or over par (tried on scratch copies).
+    let finish = null;
+    for (let lead = 6; lead <= app.lock.bestPath.length && !finish; lead += 2) {
+      let seed = 11;
+      const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const head = app.lock.bestPath.slice(0, lead).map(({ ring, to }) => [ring, to]);
+      const trial = playGreedy(LockGame.replay(app.lock, app.lexicon, head), rng, 0.9);
+      if (trial.score >= app.lock.par) finish = trial.moves;
+    }
+    for (const [ring, to] of finish ?? app.lock.bestPath.map(({ ring, to }) => [ring, to])) api.spin(ring, to);
     api.showEnd();
   }
 }

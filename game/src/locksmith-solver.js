@@ -11,10 +11,11 @@ import { seededRandom } from './daily-seed.js';
 export function solveLock(lock, lexicon, { width = 40, turns = TURN_BUDGET } = {}) {
   const rng = seededRandom(`solver:${lock.seed}`);
   const keySet = new Set(lock.keys);
-  const pull = (offsets, found) => {
+  // The pull of the keys not yet found: `has(key)` asks the child's found words without building them.
+  const pull = (offsets, has) => {
     let h = 0;
     lock.keys.forEach((key, k) => {
-      if (!found.has(key)) h += 34 * Math.pow(0.6, turnsBetween(offsets, lock.keyOffsets[k]));
+      if (!has(key)) h += 34 * Math.pow(0.6, turnsBetween(offsets, lock.keyOffsets[k]));
     });
     return h;
   };
@@ -52,13 +53,19 @@ export function solveLock(lock, lexicon, { width = 40, turns = TURN_BUDGET } = {
           const id = `${offsets.join('')}|${score}|${turnsLeft}`;
           if (seen.has(id)) continue;
           seen.add(id);
-          const found = fresh.length ? new Set([...s.found, ...fresh]) : s.found;
-          children.push({ offsets, found, score, turnsLeft, step: { ring, to, prev: s.step }, h: score + pull(offsets, found) + rng() * 0.5 });
+          // A child keeps its parent's found set and its own fresh words; the merged Set is built
+          // only for the few dozen children that survive pruning (below), not for every candidate.
+          const has = (w) => s.found.has(w) || fresh.includes(w);
+          children.push({ offsets, found: s.found, fresh, score, turnsLeft, step: { ring, to, prev: s.step }, h: score + pull(offsets, has) + rng() * 0.5 });
         }
       }
     }
     children.sort((a, b) => b.h - a.h);
     beam = children.slice(0, width);
+    for (const child of beam) {
+      if (child.fresh?.length) child.found = new Set([...child.found, ...child.fresh]);
+      child.fresh = null;
+    }
   }
   const best = beam.reduce((a, b) => (b.score > a.score ? b : a));
   const path = [];

@@ -11,6 +11,7 @@ export function bindKeyboard(handlers) {
       if (key === 'Enter') handlers.overlayEnter();
       else if (key === 'Escape') handlers.overlayClose();
       else if (key === 'p' || key === 'P') handlers.practice();
+      else if (key === 'd' || key === 'D') handlers.daily();
       else return;
       e.preventDefault();
       return;

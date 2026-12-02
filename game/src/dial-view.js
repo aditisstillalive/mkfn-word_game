@@ -5,6 +5,8 @@ import { RING_COUNT, RING_SIZE, wordValue } from './rules.js';
 import { letterAt } from './line-scanner.js';
 
 const ROWS = [-3, -2, -1, 0, 1, 2, 3, 4]; // notches from the line, top to bottom: all eight letters
+const WHEEL_STEP = 60;     // wheel delta (pixels) that counts as one notch
+const WHEEL_GAP_MS = 250;  // a quiet gap this long ends one wheel gesture
 
 export class DialView {
   constructor(root, readoutRoot, { onSpin, onSelect, onHint }) {
@@ -27,13 +29,29 @@ export class DialView {
       });
       ring.addEventListener('click', (e) => {
         const cell = e.target.closest('.cell');
-        if (cell && cell.dataset.to !== undefined) onSpin(i, Number(cell.dataset.to));
+        // The letter already on the line selects its ring; any other letter spins onto the line.
+        if (cell && cell.dataset.to !== undefined && !cell.classList.contains('on')) onSpin(i, Number(cell.dataset.to));
         else onSelect(i);
       });
+      // One trackpad swipe fires dozens of wheel events. A gesture is a run of events with no gap
+      // longer than WHEEL_GAP_MS; it spins one notch once its deltas pass WHEEL_STEP, then nothing
+      // more until it ends, so a swipe is exactly one spin.
+      let wheelSum = 0;
+      let lastWheelEvent = 0;
+      let gestureSpun = false;
       ring.addEventListener('wheel', (e) => {
         e.preventDefault();
-        const to = (Number(cells[3].dataset.to) + (e.deltaY > 0 ? 1 : -1) + RING_SIZE) % RING_SIZE;
-        onSpin(i, to);
+        const now = performance.now();
+        if (now - lastWheelEvent > WHEEL_GAP_MS) {
+          wheelSum = 0;
+          gestureSpun = false;
+        }
+        lastWheelEvent = now;
+        if (gestureSpun) return;
+        wheelSum += e.deltaY;
+        if (Math.abs(wheelSum) < WHEEL_STEP) return;
+        gestureSpun = true;
+        onSpin(i, (Number(cells[3].dataset.to) + (wheelSum > 0 ? 1 : -1) + RING_SIZE) % RING_SIZE);
       }, { passive: false });
       root.appendChild(ring);
       this.rings.push({ ring, cells });
@@ -89,8 +107,10 @@ export class DialView {
       w.level = level;
     }
     const col = 100 / RING_COUNT;
+    const MAX_LEVELS = 3; // the room under the rings; words past it are named in the caption instead
+    const unbracketed = words.filter((w) => w.level >= MAX_LEVELS).map((w) => w.word);
     const brackets = words
-      .filter((w) => w.level < 3)
+      .filter((w) => w.level < MAX_LEVELS)
       .map((w) => {
         const cls = `bracket l${w.word.length}${w.isNew ? ' new' : ' old'}${w.isKey ? ' key' : ''}`;
         const left = w.start * col + 1.2;
@@ -100,14 +120,15 @@ export class DialView {
       })
       .join('');
     const fresh = words.filter((w) => w.isNew).length;
+    const also = unbracketed.length ? ` · also on the line: ${unbracketed.join(', ')}` : '';
     const caption = words.length
-      ? `${words.length} word${words.length > 1 ? 's' : ''} on the line${fresh ? ` · ${fresh} new` : ' · all found before'}`
+      ? `${words.length} word${words.length > 1 ? 's' : ''} on the line${fresh ? ` · ${fresh} new` : ' · all found before'}${also}`
       : 'no word on the line yet';
     const hint = game.hinted
       ? `<span class="hint-note">HINT: ring ${game.hinted.ring + 1} to ${game.lock.rings[game.hinted.ring][game.hinted.to]}${game.hinted.setup ? ` sets up +${game.hinted.points} next spin` : ` scores +${game.hinted.points}`}</span>`
       : `<button class="hint-btn" data-hint ${game.hintsLeft && !game.over ? '' : 'disabled'}>HINT · ${game.hintsLeft} left <span class="kbd">Space</span></button>`;
     this.readoutRoot.innerHTML = `
       <div class="readout-caption"><span>${caption.toUpperCase()}</span>${hint}</div>
-      <div class="brackets" style="height:${Math.min(3, levels.length) * 31 + 14}px">${brackets}</div>`;
+      <div class="brackets" style="height:${Math.min(MAX_LEVELS, levels.length) * 31 + 14}px">${brackets}</div>`;
   }
 }

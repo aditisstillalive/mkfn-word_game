@@ -107,6 +107,7 @@ function showHowto() {
   renderHowtoCard(app, {
     onPlay: () => (app.mode === 'daily' && app.dailyDone ? showEnd() : closeOverlay()),
     onPractice: () => { closeOverlay(); startPractice(); },
+    onDaily: backToDaily,
     onClose: closeOverlay,
   });
 }
@@ -115,8 +116,16 @@ function showEnd() {
   app.overlay = 'end';
   renderEndCard(app, {
     onPractice: () => { closeOverlay(); startPractice(); },
+    onDaily: backToDaily,
     onClose: closeOverlay,
   });
+}
+
+/** From a practice lock back to today's daily lock: its result if finished, else where it was left. */
+function backToDaily() {
+  closeOverlay();
+  startDaily();
+  if (app.dailyDone) showEnd();
 }
 
 function closeOverlay() {
@@ -146,6 +155,7 @@ async function boot() {
     overlayEnter: () => (app.overlay === 'end' ? (closeOverlay(), startPractice()) : document.querySelector('[data-act=play]')?.click()),
     overlayClose: closeOverlay,
     practice: () => { closeOverlay(); startPractice(); },
+    daily: () => { if (app.mode === 'practice') backToDaily(); },
     select: (n, relative) => {
       app.game.selected = relative ? (app.game.selected + n + RING_COUNT) % RING_COUNT : n;
       renderAll();
