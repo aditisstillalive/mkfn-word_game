@@ -25,19 +25,27 @@ function letterWeightsByPlace(lexicon) {
   return weights;
 }
 
-function drawWeighted(rng, weights, exclude) {
+/**
+ * How strongly filler letters follow real-word frequency: 1 copies it (too wordy, 500+ words a
+ * lock), 0 ignores it (uniform: J, Q, X, V and Z were 16% of ring letters). Measured over 100
+ * dates (2026-12-01 on): 0.2 brings those five to 12%, keeps every lock in 158-330 words and needs
+ * at most 24 of the 40 attempts; sqrt (0.5) is so wordy that 35 dates found no lock in range.
+ */
+export const FILLER_DAMPING = 0.2;
+
+function drawWeighted(rng, weights, exclude, damping) {
   let total = 0;
-  for (const c of ALPHABET) if (!exclude.has(c)) total += weights[c] ** 0.0;
+  for (const c of ALPHABET) if (!exclude.has(c)) total += weights[c] ** damping;
   let roll = rng() * total;
   for (const c of ALPHABET) {
     if (exclude.has(c)) continue;
-    roll -= weights[c] ** 0.0;
+    roll -= weights[c] ** damping;
     if (roll <= 0) return c;
   }
   return 'e';
 }
 
-function tryBuild(rng, lexicon, seed) {
+function tryBuild(rng, lexicon, seed, damping) {
   const pool = KEY_WORDS.filter((w) => lexicon.has(w));
   const keys = [];
   while (keys.length < KEY_COUNT) {
@@ -60,7 +68,7 @@ function tryBuild(rng, lexicon, seed) {
   const weights = letterWeightsByPlace(lexicon);
   for (let i = 0; i < RING_COUNT; i++) {
     for (let j = 0; j < RING_SIZE; j++) {
-      if (slots[i][j] === null) slots[i][j] = drawWeighted(rng, weights[i], new Set(slots[i]));
+      if (slots[i][j] === null) slots[i][j] = drawWeighted(rng, weights[i], new Set(slots[i]), damping);
     }
   }
   const rings = slots.map((s) => s.join('').toUpperCase());
@@ -93,10 +101,13 @@ function openingSpins(rings, start, lexicon) {
 }
 
 /** Builds the lock for a seed string (a date key for the daily lock), with its par and locksmith path. */
-export function buildLock(seed, lexicon) {
+export function buildLock(seed, lexicon, { damping = FILLER_DAMPING, solve = true } = {}) {
   for (let attempt = 0; attempt < 40; attempt++) {
-    const lock = tryBuild(seededRandom(`${seed}#${attempt}`), lexicon, seed);
+    const lock = tryBuild(seededRandom(`${seed}#${attempt}`), lexicon, seed, damping);
     if (!lock) continue;
+    lock.attempt = attempt;
+    lock.wordCounts = countByLength(lock.words);
+    if (!solve) return lock;
     const best = solveLock(lock, lexicon);
     lock.best = best.score;
     lock.par = parFromBest(best.score);
