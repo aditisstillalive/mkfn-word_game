@@ -7,15 +7,20 @@
 You don't type words in Spindle — you **dial** them.
 
 Six brass rings of eight letters stand side by side. A gold reading line runs across them.
-Each turn rolls one ring one notch. After every turn, every run of 3–6 letters on the line that
+Each spin sends one ring to any of its letters. After every spin, every run of 3–6 letters on the line that
 is a real word (and that you have not found yet) scores by itself. One turn that makes several new
-words at once multiplies all of them (**combo ×N**), and a turn that makes three or more gives the
-turn back. Three six-letter **keys** are hidden in every day's lock. You have 30 turns; a
+words at once multiplies all of them (**combo ×N**), and a spin that makes three or more gives the
+spin back. Three six-letter **keys** are hidden in every day's lock. You have 20 spins; a
 beam-search locksmith sets the day's **par**.
 
 - Daily lock, the same for everyone on a date (seeded from the date), plus random practice locks
 - Streaks, best combo, score history and per-day results saved in the browser
-- Keyboard and mouse: `←/→` or `1–6` pick a ring, `↑/↓` turn it, or click / scroll a ring; `H` rules
+- Mouse: click any letter on a ring to spin it onto the line, or scroll a ring
+- Keyboard: `←/→` or `1–6` pick a ring, type a letter (`A–Z`) to spin it on, `↑/↓` one notch;
+  `Esc` or `?` rules card, `0` sound on/off
+
+Screenshots: `node tools/make-shots.mjs` renders every `shots.json` query (`?shot=play|howto|key|end`)
+in headless Chromium; each scene plays real spins through the game's own code.
 
 ## Play
 

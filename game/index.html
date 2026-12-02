@@ -3,16 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Block Dodger</title>
-<style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #11141b; }
-  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-  /* Read aloud, never shown: the status line screen readers announce. */
-  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-</style>
+<title>Spindle — a daily word lock</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./styles/spindle.css">
 </head>
 <body>
-<canvas id="game" aria-label="Block Dodger: move the paddle left and right to dodge falling blocks and catch coins"></canvas>
+<canvas id="brass-bg" aria-hidden="true"></canvas>
+<div id="stage">
+  <header id="topbar">
+    <div class="brand">
+      <canvas id="brand-mark" width="56" height="56" aria-hidden="true"></canvas>
+      <div>
+        <h1>SPINDLE</h1>
+        <p class="tagline">a daily word lock</p>
+      </div>
+    </div>
+    <div id="lock-title" class="lock-title"></div>
+    <div id="telemetry" class="telemetry"></div>
+  </header>
+
+  <aside id="rules-panel" class="panel"></aside>
+
+  <main id="lock-panel" class="panel">
+    <div id="feedback-banner" class="banner"></div>
+    <div id="dials" class="dials" aria-label="The six rings. Click a letter to spin it onto the gold line."></div>
+    <div id="readout" class="readout"></div>
+    <div id="spin-log" class="spin-log"></div>
+    <div id="par-meter" class="par-meter"></div>
+  </main>
+
+  <aside id="words-panel" class="panel"></aside>
+
+  <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true"></div>
+</div>
 <p id="status" role="status" aria-live="polite"></p>
 <script type="module" src="./src/main.js"></script>
 </body>

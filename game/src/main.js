@@ -1,134 +1,156 @@
-// Boot and the one loop: input is read every frame, the world advances in fixed 1/60 s steps
-// (several in a slow frame, none in a fast one), and the renderer paints what is there. The game
-// moves between four screens: title, play, paused and game over.
-//
-// ?seed=N fixes the falling pattern. ?shot=start|play|end (with &seed=N) stages that scene
-// instead of running the loop, paints it twice and sets window.__shotReady for a screenshot.
-import { BEST_KEY, LIVES, STEP } from './config.js';
-import { createRandom } from './random.js';
-import { createWorld, EVENT_HIT, EVENT_OVER } from './world.js';
-import { ACTION_CONFIRM, ACTION_PAUSE, createInput } from './input.js';
-import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
-import { stageShot } from './shots.js';
+// Spindle's entry point: loads the lexicon, builds today's lock (or a practice lock), restores any
+// spins already made today, wires mouse and keyboard to spins, and moves between the how-to card,
+// the board and the end card. ?shot=howto|play|key|end sets up the maker's screenshots.
 
-/** The longest frame the loop catches up on; a longer stall (a hidden tab) is dropped, not replayed. */
-const MAX_FRAME = 0.25;
+import { loadLexicon } from './lexicon.js';
+import { buildLock } from './lock-builder.js';
+import { LockGame } from './game-state.js';
+import { dateKey, practiceSeed } from './daily-seed.js';
+import { progressFor, recordResult, resultFor, saveProgress, saveSetting, setting, streakInfo } from './streak-store.js';
+import { DialView } from './dial-view.js';
+import { renderBanner, renderParMeter, renderRulesPanel, renderSpinLog, renderTopbar, renderWordsPanel } from './panels-view.js';
+import { hideOverlay, renderHowtoCard } from './howto-card.js';
+import { renderEndCard } from './end-card.js';
+import { drawBrandMark, drawVaultBackground } from './brass-art.js';
+import { bindKeyboard } from './keyboard-input.js';
+import { isMuted, playSpin, setMuted } from './sound.js';
+import { RING_COUNT, RING_SIZE } from './rules.js';
+import { runShotScene } from './shot-scenes.js';
 
-const params = new URLSearchParams(window.location.search);
-const shot = params.get('shot');
-const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
-const seed = Number.isInteger(seedParam) ? seedParam : Math.floor(Math.random() * 4294967296);
+const params = new URLSearchParams(location.search);
+const app = { lexicon: null, lock: null, game: null, mode: 'daily', dateKey: params.get('date') ?? dateKey(), dailyDone: false, streak: null, overlay: null };
+let dials = null;
 
-const canvas = document.getElementById('game');
-const status = document.getElementById('status');
-const world = createWorld(createRandom(seed));
-const renderer = createRenderer(canvas);
-
-function readBest() {
-  try {
-    return Number.parseInt(window.localStorage.getItem(BEST_KEY) ?? '0', 10) || 0;
-  } catch {
-    return 0;
-  }
+/** Scales the 1280×800 board to the window, centred. */
+function fitStage() {
+  const stage = document.getElementById('stage');
+  const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 800);
+  stage.style.transform = `scale(${scale}) translate(-50%, -50%)`;
+  if (app.lock) drawVaultBackground(document.getElementById('brass-bg'), app.lock.seed);
 }
 
-function saveBest(value) {
-  try {
-    window.localStorage.setItem(BEST_KEY, String(value));
-  } catch {
-    // Storage can be off (private windows): the best score then lasts this visit only.
-  }
+function announce(text) {
+  document.getElementById('status').textContent = text;
 }
 
-function runShot(name) {
-  const scene = stageShot(name, world);
-  let painted = 0;
-  function paint() {
-    renderer.draw(world.state, scene.screen, scene.best);
-    painted += 1;
-    if (painted < 2) requestAnimationFrame(paint);
-    else window.__shotReady = true;
-  }
-  requestAnimationFrame(paint);
+function renderAll(spunRing = -1, revealKeys = false) {
+  app.streak = streakInfo(app.dateKey);
+  renderTopbar(app);
+  renderRulesPanel(app);
+  renderWordsPanel(app, revealKeys || app.game.over);
+  renderBanner(app.game);
+  renderParMeter(app.game);
+  renderSpinLog(app.game);
+  dials.render(app.game, spunRing);
 }
 
-function runGame() {
-  const input = createInput(canvas);
-  let screen = SCREEN_TITLE;
-  let best = readBest();
-  let accumulator = 0;
-  let last = performance.now();
+function startRound(lock, moves) {
+  app.lock = lock;
+  app.game = LockGame.replay(lock, app.lexicon, moves);
+  drawVaultBackground(document.getElementById('brass-bg'), lock.seed);
+  renderAll();
+}
 
-  // Screen readers (and anyone watching the page's text) hear the screen changes and each hit.
-  function announce(message) {
-    status.textContent = message;
+function startDaily() {
+  app.mode = 'daily';
+  const done = resultFor(app.dateKey);
+  app.dailyDone = Boolean(done);
+  startRound(buildLock(app.dateKey, app.lexicon), done ? done.moves : progressFor(app.dateKey));
+}
+
+function startPractice(seed = practiceSeed()) {
+  app.mode = 'practice';
+  startRound(buildLock(seed, app.lexicon), []);
+}
+
+/** One spin from any input: score it, sound it, save it, redraw, and end the round when spins run out. */
+function spin(ring, to) {
+  if (app.overlay || app.game.over) return null;
+  const record = app.game.spin(ring, to);
+  if (!record) return null;
+  playSpin(record);
+  if (app.mode === 'daily') saveProgress(app.dateKey, app.game.moves);
+  renderAll(ring);
+  announce(record.words.length ? `${record.words.join(', ')}: ${record.points} points` : `No new word. ${app.game.spinsLeft} spins left.`);
+  if (app.game.over) finishRound();
+  return record;
+}
+
+function finishRound() {
+  if (app.mode === 'daily' && !app.dailyDone) {
+    recordResult(app.dateKey, app.game.summary());
+    app.dailyDone = true;
   }
+  renderAll(-1, true);
+  if (!params.has('shot')) setTimeout(showEnd, 900);
+}
 
-  function startGame() {
-    world.reset();
-    accumulator = 0;
-    screen = SCREEN_PLAY;
-    announce(`Playing. ${LIVES} lives.`);
-  }
+function showHowto() {
+  app.overlay = 'howto';
+  renderHowtoCard(app, {
+    onPlay: () => (app.mode === 'daily' && app.dailyDone ? showEnd() : closeOverlay()),
+    onPractice: () => { closeOverlay(); startPractice(); },
+    onClose: closeOverlay,
+  });
+}
 
-  function endGame() {
-    screen = SCREEN_OVER;
-    if (world.state.score > best) {
-      best = world.state.score;
-      saveBest(best);
-    }
-    announce(`Game over. Score ${world.state.score}. Best ${best}.`);
-  }
+function showEnd() {
+  app.overlay = 'end';
+  renderEndCard(app, {
+    onPractice: () => { closeOverlay(); startPractice(); },
+    onClose: closeOverlay,
+  });
+}
 
-  function handleActions() {
-    const actions = input.takeActions();
-    if (actions & ACTION_CONFIRM && (screen === SCREEN_TITLE || screen === SCREEN_OVER)) startGame();
-    else if (actions & ACTION_PAUSE && screen === SCREEN_PLAY) {
-      screen = SCREEN_PAUSED;
-      announce('Paused.');
-    } else if (actions & (ACTION_PAUSE | ACTION_CONFIRM) && screen === SCREEN_PAUSED) {
-      screen = SCREEN_PLAY;
-      announce('Playing.');
-    }
-  }
+function closeOverlay() {
+  app.overlay = null;
+  hideOverlay();
+}
 
-  function step() {
-    if (screen === SCREEN_TITLE) {
-      world.step(STEP, 0, true);
-      return;
-    }
-    const events = world.step(STEP, input.direction(), false);
-    if (events & EVENT_OVER) endGame();
-    else if (events & EVENT_HIT) announce(world.state.lives === 1 ? 'Hit. 1 life left.' : `Hit. ${world.state.lives} lives left.`);
-  }
-
-  function frame(now) {
-    requestAnimationFrame(frame);
-    accumulator += Math.min((now - last) / 1000, MAX_FRAME);
-    last = now;
-    handleActions();
-    if (screen === SCREEN_TITLE || screen === SCREEN_PLAY) {
-      while (accumulator >= STEP && (screen === SCREEN_TITLE || screen === SCREEN_PLAY)) {
-        step();
-        accumulator -= STEP;
-      }
-    } else {
-      accumulator = 0;
-    }
-    renderer.draw(world.state, screen, best);
-  }
-
-  // Leaving the tab pauses a running game rather than letting blocks fall unseen.
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && screen === SCREEN_PLAY) {
-      screen = SCREEN_PAUSED;
-      announce('Paused.');
-    }
+async function boot() {
+  fitStage();
+  window.addEventListener('resize', fitStage);
+  drawBrandMark(document.getElementById('brand-mark'));
+  app.lexicon = await loadLexicon();
+  setMuted(setting('muted', false));
+  dials = new DialView(document.getElementById('dials'), document.getElementById('readout'), {
+    onSpin: spin,
+    onSelect: (i) => { app.game.selected = i; renderAll(); },
   });
 
-  announce('Block Dodger. Press Space or click to start.');
-  requestAnimationFrame(frame);
+  const shot = params.get('shot');
+  if (shot) {
+    runShotScene(shot, app, { startDaily, spin, showHowto, showEnd });
+    return;
+  }
+  bindKeyboard({
+    overlayOpen: () => Boolean(app.overlay),
+    overlayEnter: () => (app.overlay === 'end' ? (closeOverlay(), startPractice()) : document.querySelector('[data-act=play]')?.click()),
+    overlayClose: closeOverlay,
+    practice: () => { closeOverlay(); startPractice(); },
+    select: (n, relative) => {
+      app.game.selected = relative ? (app.game.selected + n + RING_COUNT) % RING_COUNT : n;
+      renderAll();
+    },
+    notch: (dir) => spin(app.game.selected, (app.game.offsets[app.game.selected] + dir + RING_SIZE) % RING_SIZE),
+    letter: (c) => {
+      const ring = app.game.selected;
+      const to = app.lock.rings[ring].indexOf(c);
+      if (to < 0 || to === app.game.offsets[ring]) dials.refuse(ring);
+      else spin(ring, to);
+    },
+    rules: () => (app.overlay ? closeOverlay() : showHowto()),
+    mute: () => { setMuted(!isMuted()); saveSetting('muted', isMuted()); announce(isMuted() ? 'Sound off' : 'Sound on'); },
+  });
+
+  const seed = params.get('seed');
+  if (seed) startPractice(seed);
+  else startDaily();
+  if (app.mode === 'daily' && app.dailyDone) showEnd();
+  else if (app.game.spinsTaken === 0) showHowto();
 }
 
-if (shot) runShot(shot);
-else runGame();
+boot().catch((err) => {
+  document.getElementById('feedback-banner').textContent = `Spindle could not start: ${err.message}`;
+  throw err;
+});

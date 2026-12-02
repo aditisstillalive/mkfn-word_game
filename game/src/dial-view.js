@@ -1,0 +1,105 @@
+// The dial view: draws the six brass rings with all eight letters each, the gold reading line, and
+// the readout of the words on the line with a bracket under each. Clicking a letter asks to spin.
+
+import { RING_COUNT, RING_SIZE, wordValue } from './rules.js';
+import { letterAt } from './line-scanner.js';
+
+const ROWS = [-3, -2, -1, 0, 1, 2, 3, 4]; // notches from the line, top to bottom: all eight letters
+
+export class DialView {
+  constructor(root, readoutRoot, { onSpin, onSelect }) {
+    this.root = root;
+    this.readoutRoot = readoutRoot;
+    this.rings = [];
+    for (let i = 0; i < RING_COUNT; i++) {
+      const ring = document.createElement('div');
+      ring.className = 'ring';
+      ring.innerHTML = `<div class="ring-label">RING ${i + 1}</div><div class="drum"></div>`;
+      const drum = ring.querySelector('.drum');
+      const cells = ROWS.map((d) => {
+        const cell = document.createElement('div');
+        cell.className = `cell d${Math.abs(d)}${d === 0 ? ' on' : ''}`;
+        drum.appendChild(cell);
+        return cell;
+      });
+      ring.addEventListener('click', (e) => {
+        const cell = e.target.closest('.cell');
+        if (cell && cell.dataset.to !== undefined) onSpin(i, Number(cell.dataset.to));
+        else onSelect(i);
+      });
+      ring.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const to = (Number(cells[3].dataset.to) + (e.deltaY > 0 ? 1 : -1) + RING_SIZE) % RING_SIZE;
+        onSpin(i, to);
+      }, { passive: false });
+      root.appendChild(ring);
+      this.rings.push({ ring, cells });
+    }
+    this.goldLine = document.createElement('div');
+    this.goldLine.className = 'gold-line';
+    root.appendChild(this.goldLine);
+  }
+
+  /** Redraws every ring for the game's offsets; `spunRing` gets the settle animation. */
+  render(game, spunRing = -1) {
+    const { rings } = game.lock;
+    this.rings.forEach(({ ring, cells }, i) => {
+      ROWS.forEach((d, r) => {
+        cells[r].textContent = letterAt(rings, game.offsets, i, d);
+        cells[r].dataset.to = String((((game.offsets[i] + d) % RING_SIZE) + RING_SIZE) % RING_SIZE);
+        cells[r].title = d === 0 ? 'on the line' : `spin ${cells[r].textContent} onto the line`;
+      });
+      ring.classList.toggle('selected', i === game.selected && !game.over);
+      if (i === spunRing) {
+        ring.classList.remove('spun');
+        void ring.offsetWidth;
+        ring.classList.add('spun');
+      }
+    });
+    const on = this.rings[0].cells[3];
+    this.goldLine.style.top = `${on.offsetTop - 3}px`;
+    this.goldLine.style.height = `${on.offsetHeight + 6}px`;
+    this.renderReadout(game);
+  }
+
+  /** Shakes a ring that cannot take the letter asked for. */
+  refuse(ringIndex) {
+    const { ring } = this.rings[ringIndex];
+    ring.classList.remove('nope');
+    void ring.offsetWidth;
+    ring.classList.add('nope');
+  }
+
+  /** The words on the line now, each bracketed under its letters; stacked so no two overlap, new words first. */
+  renderReadout(game) {
+    const words = game.lineWords().sort((a, b) => Number(b.isNew) - Number(a.isNew) || b.word.length - a.word.length);
+    const levels = [];
+    for (const w of words) {
+      let level = levels.findIndex((spans) => spans.every((s) => w.end <= s.start || w.start >= s.end));
+      if (level < 0) {
+        level = levels.length;
+        levels.push([]);
+      }
+      levels[level].push(w);
+      w.level = level;
+    }
+    const col = 100 / RING_COUNT;
+    const brackets = words
+      .filter((w) => w.level < 3)
+      .map((w) => {
+        const cls = `bracket l${w.word.length}${w.isNew ? ' new' : ' old'}${w.isKey ? ' key' : ''}`;
+        const left = w.start * col + 1.2;
+        const width = (w.end - w.start) * col - 2.4;
+        const pts = w.isNew ? ` +${wordValue(w.word, w.isKey)}` : '';
+        return `<div class="${cls}" style="left:${left}%;width:${width}%;top:${w.level * 38}px"><b><span>${w.word}${pts}</span></b></div>`;
+      })
+      .join('');
+    const fresh = words.filter((w) => w.isNew).length;
+    const caption = words.length
+      ? `${words.length} word${words.length > 1 ? 's' : ''} on the line${fresh ? ` · ${fresh} new` : ' · all found before'}`
+      : 'no word on the line yet';
+    this.readoutRoot.innerHTML = `
+      <div class="readout-caption">${caption.toUpperCase()}</div>
+      <div class="brackets" style="height:${Math.min(3, levels.length) * 38 + 14}px">${brackets}</div>`;
+  }
+}
