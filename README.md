@@ -15,6 +15,10 @@ beam-search locksmith sets the day's **par**.
 
 - Daily lock, the same for everyone on a date (seeded from the date), plus random practice locks
 - Streaks, best combo, score history and per-day results saved in the browser
+- Three hints a lock (`Space`): each lights the best spin there is, or the first spin of the best
+  two-spin plan when no single spin finds a word
+- End card: score vs par and rank, keys found and missed, the longest words you missed, a
+  seven-day chart and a spoiler-free share line
 - Mouse: click any letter on a ring to spin it onto the line, or scroll a ring
 - Keyboard: `←/→` or `1–6` pick a ring, type a letter (`A–Z`) to spin it on, `↑/↓` one notch;
   `Esc` or `?` rules card, `0` sound on/off

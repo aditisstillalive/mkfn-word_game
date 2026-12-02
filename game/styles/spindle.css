@@ -137,10 +137,10 @@ body.shot *, body.shot *::before, body.shot *::after { animation: none !importan
 @keyframes hintpulse { from { filter: brightness(1); } to { filter: brightness(1.25); } }
 .brackets { position: relative; margin-top: 4px; }
 .bracket {
-  position: absolute; height: 24px; border: 2px solid currentColor; border-top: none; border-radius: 0 0 8px 8px;
+  position: absolute; height: 18px; border: 2px solid currentColor; border-top: none; border-radius: 0 0 8px 8px;
   display: flex; align-items: flex-end; justify-content: center;
 }
-.bracket b { transform: translateY(13px); padding: 1px 7px; border-radius: 6px; background: #0b1416; font: 700 13.5px/1.1 var(--sans); letter-spacing: 0.06em; white-space: nowrap; }
+.bracket b { transform: translateY(11px); padding: 1px 7px; border-radius: 6px; background: #0b1416; font: 700 13.5px/1.1 var(--sans); letter-spacing: 0.06em; white-space: nowrap; }
 .bracket.old { opacity: 0.42; }
 .bracket.new b { background: currentColor; }
 .bracket.new b span { color: #0b1416; }

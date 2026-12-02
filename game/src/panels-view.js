@@ -41,7 +41,7 @@ export function renderRulesPanel(app) {
       <span><span class="kbd">←</span><span class="kbd">→</span></span><span>pick a ring</span>
       <span><span class="kbd">A–Z</span></span><span>spin that letter onto the line</span>
       <span><span class="kbd">↑</span><span class="kbd">↓</span></span><span>spin one notch (or scroll)</span>
-      <span><span class="kbd">Space</span></span><span>hint: light the best spin (3 a lock)</span>
+      <span><span class="kbd">Space</span></span><span>hint: light the best spin</span>
       <span><span class="kbd">Esc</span><span class="kbd">0</span></span><span>rules card · sound on/off</span>
     </div>
     <div class="score-table">

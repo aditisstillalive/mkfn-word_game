@@ -96,7 +96,7 @@ export class DialView {
         const left = w.start * col + 1.2;
         const width = (w.end - w.start) * col - 2.4;
         const pts = w.isNew ? ` +${wordValue(w.word, w.isKey)}` : '';
-        return `<div class="${cls}" style="left:${left}%;width:${width}%;top:${w.level * 38}px"><b><span>${w.word}${pts}</span></b></div>`;
+        return `<div class="${cls}" style="left:${left}%;width:${width}%;top:${w.level * 31}px"><b><span>${w.word}${pts}</span></b></div>`;
       })
       .join('');
     const fresh = words.filter((w) => w.isNew).length;
@@ -108,6 +108,6 @@ export class DialView {
       : `<button class="hint-btn" data-hint ${game.hintsLeft && !game.over ? '' : 'disabled'}>HINT · ${game.hintsLeft} left <span class="kbd">Space</span></button>`;
     this.readoutRoot.innerHTML = `
       <div class="readout-caption"><span>${caption.toUpperCase()}</span>${hint}</div>
-      <div class="brackets" style="height:${Math.min(3, levels.length) * 38 + 14}px">${brackets}</div>`;
+      <div class="brackets" style="height:${Math.min(3, levels.length) * 31 + 14}px">${brackets}</div>`;
   }
 }
