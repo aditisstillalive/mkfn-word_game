@@ -146,7 +146,7 @@ export function renderBanner(game) {
   const free = last.refund ? '<span class="free">FREE SPIN</span>' : '';
   const words = last.words.filter((w) => !last.keys.includes(w)).map((w) => `<span class="l${w.length}">${w}</span>`).join(' · ');
   const keyNote = last.keys.length ? `<span style="color:var(--key)">KEY ${last.keys.join(', ')}!${words ? ' · ' : ''}</span>` : '';
-  el.innerHTML = `<span class="pts">+${last.points}</span>${combo}${free}<span class="words">${keyNote}${words}</span>`;
+  el.innerHTML = `<span class="pts">+${last.points}</span>${combo}${free}<span class="words${last.words.length > 3 ? ' many' : ''}">${keyNote}${words}</span>`;
   if (last.keys.length) el.classList.add('key');
   void el.offsetWidth;
   el.classList.add('flash');

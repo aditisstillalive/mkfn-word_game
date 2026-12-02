@@ -27,15 +27,21 @@ export function playGreedy(game, rng, skill = 1) {
   return game;
 }
 
-/** Plays the past `days` daily locks (skipping one, so the chart shows a gap) into the streak store. */
+/**
+ * Plays the past `days` daily locks (skipping one, so the chart shows a gap) into the streak store:
+ * each follows a different stretch of that day's locksmith route (2 to 12 spins), then a greedy
+ * player finishes it, so the week ranges from well under par to over it, as a learning player's would.
+ */
 function seedWeek(app, days) {
   let seed = 7;
   const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const leads = [2, 6, 4, 10, 8, 12];
   for (let i = days; i >= 1; i--) {
     if (i === 5) continue;
     const key = shiftDateKey(app.dateKey, -i);
     const lock = buildLock(key, app.lexicon);
-    const game = playGreedy(new LockGame(lock, app.lexicon), rng, 0.55 + 0.08 * (days - i));
+    const head = lock.bestPath.slice(0, leads[days - i]).map(({ ring, to }) => [ring, to]);
+    const game = playGreedy(LockGame.replay(lock, app.lexicon, head), rng, 0.8);
     recordResult(key, game.summary());
   }
 }

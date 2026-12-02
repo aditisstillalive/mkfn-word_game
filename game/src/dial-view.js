@@ -120,9 +120,9 @@ export class DialView {
       })
       .join('');
     const fresh = words.filter((w) => w.isNew).length;
-    const also = unbracketed.length ? ` · also on the line: ${unbracketed.join(', ')}` : '';
+    const also = unbracketed.length ? ` · also: ${unbracketed.join(', ')}` : '';
     const caption = words.length
-      ? `${words.length} word${words.length > 1 ? 's' : ''} on the line${fresh ? ` · ${fresh} new` : ' · all found before'}${also}`
+      ? `${words.length} on the line${fresh ? ` · ${fresh} new` : ' · all found before'}${also}`
       : 'no word on the line yet';
     const hint = game.hinted
       ? `<span class="hint-note">HINT: ring ${game.hinted.ring + 1} to ${game.lock.rings[game.hinted.ring][game.hinted.to]}${game.hinted.setup ? ` sets up +${game.hinted.points} next spin` : ` scores +${game.hinted.points}`}</span>`
