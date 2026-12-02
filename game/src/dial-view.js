@@ -7,10 +7,13 @@ import { letterAt } from './line-scanner.js';
 const ROWS = [-3, -2, -1, 0, 1, 2, 3, 4]; // notches from the line, top to bottom: all eight letters
 
 export class DialView {
-  constructor(root, readoutRoot, { onSpin, onSelect }) {
+  constructor(root, readoutRoot, { onSpin, onSelect, onHint }) {
     this.root = root;
     this.readoutRoot = readoutRoot;
     this.rings = [];
+    readoutRoot.addEventListener('click', (e) => {
+      if (e.target.closest('[data-hint]')) onHint();
+    });
     for (let i = 0; i < RING_COUNT; i++) {
       const ring = document.createElement('div');
       ring.className = 'ring';
@@ -48,6 +51,8 @@ export class DialView {
         cells[r].textContent = letterAt(rings, game.offsets, i, d);
         cells[r].dataset.to = String((((game.offsets[i] + d) % RING_SIZE) + RING_SIZE) % RING_SIZE);
         cells[r].title = d === 0 ? 'on the line' : `spin ${cells[r].textContent} onto the line`;
+        const hinted = game.hinted && game.hinted.ring === i && Number(cells[r].dataset.to) === game.hinted.to;
+        cells[r].classList.toggle('hinted', Boolean(hinted));
       });
       ring.classList.toggle('selected', i === game.selected && !game.over);
       if (i === spunRing) {
@@ -98,8 +103,11 @@ export class DialView {
     const caption = words.length
       ? `${words.length} word${words.length > 1 ? 's' : ''} on the line${fresh ? ` · ${fresh} new` : ' · all found before'}`
       : 'no word on the line yet';
+    const hint = game.hinted
+      ? `<span class="hint-note">HINT: ring ${game.hinted.ring + 1} to ${game.lock.rings[game.hinted.ring][game.hinted.to]}${game.hinted.setup ? ` sets up +${game.hinted.points} next spin` : ` scores +${game.hinted.points}`}</span>`
+      : `<button class="hint-btn" data-hint ${game.hintsLeft && !game.over ? '' : 'disabled'}>HINT · ${game.hintsLeft} left <span class="kbd">Space</span></button>`;
     this.readoutRoot.innerHTML = `
-      <div class="readout-caption">${caption.toUpperCase()}</div>
+      <div class="readout-caption"><span>${caption.toUpperCase()}</span>${hint}</div>
       <div class="brackets" style="height:${Math.min(3, levels.length) * 38 + 14}px">${brackets}</div>`;
   }
 }

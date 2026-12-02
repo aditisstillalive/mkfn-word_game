@@ -1,7 +1,7 @@
 // The end-of-round card: the score against par, the rank it earns, the keys found and missed, the
 // round's numbers, the last seven days as a bar chart, the streak, and a spoiler-free share line.
 
-import { TURN_BUDGET, rankFor } from './rules.js';
+import { HINT_COUNT, TURN_BUDGET, rankFor } from './rules.js';
 import { lockNumber, prettyDate } from './daily-seed.js';
 import { recentDays } from './streak-store.js';
 
@@ -62,7 +62,7 @@ export function renderEndCard(app, { onPractice, onClose }) {
         <div class="stat"><b>${game.found.size}<small style="font-size:15px;color:var(--muted)">/${lock.words.size}</small></b><span>words found</span></div>
         <div class="stat"><b>${game.keysFound().length}/${lock.keys.length}</b><span>keys</span></div>
         <div class="stat"><b>×${Math.max(1, game.bestCombo)}</b><span>best combo</span></div>
-        <div class="stat"><b>${game.spinsTaken}</b><span>spins (${Math.max(0, freeSpins)} free)</span></div>
+        <div class="stat"><b>${game.spinsTaken}</b><span>spins · ${Math.max(0, freeSpins)} free</span></div>
         <div class="stat"><b>${app.streak.current}</b><span>day streak</span></div>
         <div class="stat"><b>${app.streak.best}</b><span>best streak</span></div>
       </div>
@@ -75,12 +75,16 @@ export function renderEndCard(app, { onPractice, onClose }) {
           <h3>Share</h3>
           <div class="share">${shareLine(app)}</div>
         </div>
-        <div class="history"><h3>Your last 7 days</h3>${historyChart(app.dateKey)}</div>
+        <div class="history">
+          <h3>Your last 7 days</h3>${historyChart(app.dateKey)}
+          <h3 style="margin-top:12px">Longest words you missed</h3>
+          <div class="ex-words" style="margin:0">${game.missedWords(10).map((w) => `<span class="word-chip bg${w.length}" style="opacity:.8">${w}</span>`).join('') || '<span class="hint">none: you dialled every word in the lock</span>'}</div>
+        </div>
       </div>
       <div class="buttons">
         <button class="btn" data-act="practice">Play a practice lock <span class="kbd">Enter</span></button>
         <button class="btn ghost" data-act="close">Look over the lock <span class="kbd">Esc</span></button>
-        <span class="hint">${app.mode === 'daily' ? 'A new daily lock opens at midnight.' : 'The daily lock waits on the title card.'}</span>
+        <span class="hint">${HINT_COUNT - game.hintsLeft} of ${HINT_COUNT} hints used · ${app.mode === 'daily' ? 'a new daily lock opens at midnight.' : 'the daily lock waits on the title card.'}</span>
       </div>
     </div>`;
   overlay.classList.remove('hidden');

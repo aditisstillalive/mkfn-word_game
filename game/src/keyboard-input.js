@@ -1,5 +1,6 @@
 // Keyboard controls: ←/→ or 1-6 pick a ring, A-Z spins that letter onto the line, ↑/↓ spin one
-// notch, Esc or ? shows the rules, 0 mutes; on a card Enter plays, P starts a practice lock.
+// notch, Space spends a hint, Esc or ? shows the rules, 0 mutes; on a card Enter plays, P starts
+// a practice lock.
 // Every letter key belongs to the rings, so no letter is ever a shortcut during play.
 
 export function bindKeyboard(handlers) {
@@ -21,6 +22,7 @@ export function bindKeyboard(handlers) {
     else if (/^[1-6]$/.test(key)) handlers.select(Number(key) - 1, false);
     else if (key === '?' || key === '/' || key === 'Escape') handlers.rules();
     else if (key === '0') handlers.mute();
+    else if (key === ' ') handlers.hint();
     else if (/^[a-zA-Z]$/.test(key)) handlers.letter(key.toUpperCase());
     else return;
     e.preventDefault();

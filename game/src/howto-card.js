@@ -2,7 +2,7 @@
 // example in which one spin turns SWARED into SCARED. The example's words and points come from the
 // real lexicon and scoreTurn, so the card can never promise a score the game would not give.
 
-import { KEY_BONUS, REFUND_AT, TURN_BUDGET, scoreTurn, wordValue } from './rules.js';
+import { HINT_COUNT, KEY_BONUS, REFUND_AT, TURN_BUDGET, scoreTurn, wordValue } from './rules.js';
 import { wordsOnLine } from './line-scanner.js';
 import { lockNumber } from './daily-seed.js';
 
@@ -45,7 +45,7 @@ export function renderHowtoCard(app, { onPlay, onPractice, onClose }) {
             <li data-n="2">After each spin, every run of <b>3 to 6 letters</b> on the line that is a word, and new to you, scores: 3, 6, 10 or 15 points by length.</li>
             <li data-n="3">All new words from one spin are <b>multiplied by how many there are</b>. ${REFUND_AT} or more give the spin back.</li>
             <li data-n="4">Three <b>six-letter keys</b> are hidden in every lock: +${KEY_BONUS} each. Their first letter shows after 10 spins.</li>
-            <li data-n="5">You have <b>${TURN_BUDGET} spins</b>. Beat the day's par; the locksmith's best is the record to chase.</li>
+            <li data-n="5">You have <b>${TURN_BUDGET} spins</b> and ${HINT_COUNT} hints (<span class="kbd">Space</span>). Beat the day's par; the locksmith's best is the record to chase.</li>
           </ol>
         </div>
       </div>

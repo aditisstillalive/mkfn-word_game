@@ -45,6 +45,7 @@ function renderAll(spunRing = -1, revealKeys = false) {
 }
 
 function startRound(lock, moves) {
+  closeOverlay(); // the loading card, or whichever card started this round
   app.lock = lock;
   app.game = LockGame.replay(lock, app.lexicon, moves);
   drawVaultBackground(document.getElementById('brass-bg'), lock.seed);
@@ -74,6 +75,22 @@ function spin(ring, to) {
   announce(record.words.length ? `${record.words.join(', ')}: ${record.points} points` : `No new word. ${app.game.spinsLeft} spins left.`);
   if (app.game.over) finishRound();
   return record;
+}
+
+/** Spends one of the round's hints: the best spin right now glows until the next spin. */
+function hint() {
+  if (app.overlay) return;
+  const best = app.game.useHint();
+  if (!best) {
+    announce(app.game.hintsLeft ? 'No spin finds a new word from here.' : 'No hints left in this lock.');
+    return;
+  }
+  if (app.mode === 'daily') saveProgress(app.dateKey, app.game.moves);
+  renderAll();
+  const letter = app.lock.rings[best.ring][best.to];
+  announce(best.setup
+    ? `Hint: spin ring ${best.ring + 1} to ${letter}; the spin after it can score ${best.points}.`
+    : `Hint: spin ring ${best.ring + 1} to ${letter} for ${best.points} points.`);
 }
 
 function finishRound() {
@@ -116,6 +133,7 @@ async function boot() {
   dials = new DialView(document.getElementById('dials'), document.getElementById('readout'), {
     onSpin: spin,
     onSelect: (i) => { app.game.selected = i; renderAll(); },
+    onHint: hint,
   });
 
   const shot = params.get('shot');
@@ -140,6 +158,7 @@ async function boot() {
       else spin(ring, to);
     },
     rules: () => (app.overlay ? closeOverlay() : showHowto()),
+    hint,
     mute: () => { setMuted(!isMuted()); saveSetting('muted', isMuted()); announce(isMuted() ? 'Sound off' : 'Sound on'); },
   });
 

@@ -6,6 +6,7 @@ export const RING_SIZE = 8;           // letters around each ring
 export const TURN_BUDGET = 20;        // spins in one lock: any ring to any of its letters is one spin
 export const MIN_WORD = 3;            // shortest run on the line that counts
 export const KEY_COUNT = 3;           // six-letter keys hidden in every lock
+export const HINT_COUNT = 3;          // hints per lock: each lights the best spin there is right now
 
 /** Points for a newly found word by its length. */
 export const WORD_POINTS = { 3: 3, 4: 6, 5: 10, 6: 15 };

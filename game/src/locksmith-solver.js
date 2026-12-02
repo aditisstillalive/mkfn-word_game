@@ -18,7 +18,20 @@ export function solveLock(lock, lexicon, { width = 40, turns = TURN_BUDGET } = {
     });
     return h;
   };
-  let beam = [{ offsets: lock.start.slice(), found: new Set(), score: 0, turnsLeft: turns, path: [], h: 0 }];
+  // The words a spin of `ring` puts through the line, memoised: thousands of beam children share lines.
+  const scans = new Map();
+  const wordsThrough = (offsets, ring) => {
+    const line = readLine(lock.rings, offsets);
+    const id = line + ring;
+    let words = scans.get(id);
+    if (!words) {
+      words = [...new Set(wordsThroughRing(line, ring, lexicon))].map((w) => w.toUpperCase());
+      scans.set(id, words);
+    }
+    return words;
+  };
+  // Paths are linked steps ({ ring, to, prev }), rebuilt once at the end instead of copied per child.
+  let beam = [{ offsets: lock.start.slice(), found: new Set(), score: 0, turnsLeft: turns, step: null, h: 0 }];
   for (let step = 0; step < turns * 2 && beam.some((s) => s.turnsLeft > 0); step++) {
     const children = [];
     const seen = new Set();
@@ -32,9 +45,7 @@ export function solveLock(lock, lexicon, { width = 40, turns = TURN_BUDGET } = {
           if (to === s.offsets[ring]) continue;
           const offsets = s.offsets.slice();
           offsets[ring] = to;
-          const fresh = [...new Set(wordsThroughRing(readLine(lock.rings, offsets), ring, lexicon))]
-            .map((w) => w.toUpperCase())
-            .filter((w) => !s.found.has(w));
+          const fresh = wordsThrough(offsets, ring).filter((w) => !s.found.has(w));
           const turn = scoreTurn(fresh, keySet);
           const score = s.score + turn.points;
           const turnsLeft = s.turnsLeft - 1 + (turn.refund ? 1 : 0);
@@ -42,7 +53,7 @@ export function solveLock(lock, lexicon, { width = 40, turns = TURN_BUDGET } = {
           if (seen.has(id)) continue;
           seen.add(id);
           const found = fresh.length ? new Set([...s.found, ...fresh]) : s.found;
-          children.push({ offsets, found, score, turnsLeft, path: [...s.path, { ring, to }], h: score + pull(offsets, found) + rng() * 0.5 });
+          children.push({ offsets, found, score, turnsLeft, step: { ring, to, prev: s.step }, h: score + pull(offsets, found) + rng() * 0.5 });
         }
       }
     }
@@ -50,5 +61,7 @@ export function solveLock(lock, lexicon, { width = 40, turns = TURN_BUDGET } = {
     beam = children.slice(0, width);
   }
   const best = beam.reduce((a, b) => (b.score > a.score ? b : a));
-  return { score: best.score, path: best.path, words: best.found.size };
+  const path = [];
+  for (let s = best.step; s; s = s.prev) path.unshift({ ring: s.ring, to: s.to });
+  return { score: best.score, path, words: best.found.size };
 }
