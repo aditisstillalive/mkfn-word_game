@@ -29,9 +29,13 @@ function letterWeightsByPlace(lexicon) {
  * How strongly filler letters follow real-word frequency: 1 copies it (too wordy, 500+ words a
  * lock), 0 ignores it (uniform: J, Q, X, V and Z were 16% of ring letters). Measured over 100
  * dates (2026-12-01 on): 0.2 brings those five to 12%, keeps every lock in 158-330 words and needs
- * at most 24 of the 40 attempts; sqrt (0.5) is so wordy that 35 dates found no lock in range.
+ * at most 24 seeds; sqrt (0.5) is so wordy that 35 dates found no lock in range within 40 seeds.
+ * Re-run with: node tools/sweep-locks.mjs 100
  */
 export const FILLER_DAMPING = 0.2;
+
+/** Seeds tried per lock before giving up: twice the worst case the 100-date sweep has needed. */
+const MAX_ATTEMPTS = 80;
 
 function drawWeighted(rng, weights, exclude, damping) {
   let total = 0;
@@ -102,7 +106,7 @@ function openingSpins(rings, start, lexicon) {
 
 /** Builds the lock for a seed string (a date key for the daily lock), with its par and locksmith path. */
 export function buildLock(seed, lexicon, { damping = FILLER_DAMPING, solve = true } = {}) {
-  for (let attempt = 0; attempt < 40; attempt++) {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const lock = tryBuild(seededRandom(`${seed}#${attempt}`), lexicon, seed, damping);
     if (!lock) continue;
     lock.attempt = attempt;
@@ -112,7 +116,6 @@ export function buildLock(seed, lexicon, { damping = FILLER_DAMPING, solve = tru
     lock.best = best.score;
     lock.par = parFromBest(best.score);
     lock.bestPath = best.path;
-    lock.wordCounts = countByLength(lock.words);
     return lock;
   }
   throw new Error(`lock-builder: no lock for seed ${seed}`);

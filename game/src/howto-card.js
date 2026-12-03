@@ -1,4 +1,4 @@
-// The how-to-play card, shown on first visit and on H: the rules, the controls, and a worked
+// The how-to-play card, shown on first visit and on Esc or ?: the rules, the controls, and a worked
 // example in which one spin turns SWARED into SCARED. The example's words and points come from the
 // real lexicon and scoreTurn, so the card can never promise a score the game would not give.
 

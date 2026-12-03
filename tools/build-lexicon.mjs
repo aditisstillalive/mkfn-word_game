@@ -18,6 +18,7 @@ pissed pisses shit shits shitty fuck fucks fucked fucker penis penile anus anuse
 wop wops gyp gyps gypped gypsy squaw squaws midget queer queers ass asses bitch bitchy boob boobs boobed
 booby butt butts crap craps crappy damn damned damns clit clits orgasm orgy pimp pimps pimped prick
 pricks pussy semen sperm sperms smut smuts smutty sodomy turd turds vagina hussy hooker horny wench
+dyking milf milfs orgies shat goddam
 `.trim().split(/\s+/));
 
 // A strict roman numeral (xviii, clxiv ...); `mix` is the one real word in SCOWL the pattern catches.
@@ -32,6 +33,7 @@ etc excl fem fwd gov govt hgt hoc hwy ibid ind int masc mfg min misc mpg mph nat
 pres ques rehi rpm rps rte secy subj tbsp tsp ttys xor conj dds dept ftps hrs incs lbs pron recd resp
 tbs wkly yrs sec secs mes eds ids hes hims ops mos sos ems fer pas pis mas reis soli bani boga ani est
 gen per hing nth lept tost weer noes qua viz mkay keto natl app apps
+dded dding ftpers ftping ioctl stdio grep telnet xterm
 `.trim().split(/\s+/));
 
 const words = new Set();

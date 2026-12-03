@@ -1,6 +1,6 @@
 // Keyboard controls: ←/→ or 1-6 pick a ring, A-Z spins that letter onto the line, ↑/↓ spin one
 // notch, Space spends a hint, Esc or ? shows the rules, 0 mutes; on a card Enter plays, P starts
-// a practice lock.
+// a practice lock and D goes back from practice to today's daily lock.
 // Every letter key belongs to the rings, so no letter is ever a shortcut during play.
 
 export function bindKeyboard(handlers) {

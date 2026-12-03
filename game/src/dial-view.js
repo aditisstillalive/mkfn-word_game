@@ -6,6 +6,13 @@ import { letterAt } from './line-scanner.js';
 
 const ROWS = [-3, -2, -1, 0, 1, 2, 3, 4]; // notches from the line, top to bottom: all eight letters
 const WHEEL_STEP = 60;     // wheel delta (pixels) that counts as one notch
+
+/** A wheel event's vertical delta in pixels: Firefox mouse wheels report lines (×40) or pages (×400). */
+function wheelPixels(e) {
+  if (e.deltaMode === 1) return e.deltaY * 40;
+  if (e.deltaMode === 2) return e.deltaY * 400;
+  return e.deltaY;
+}
 const WHEEL_GAP_MS = 250;  // a quiet gap this long ends one wheel gesture
 
 export class DialView {
@@ -48,7 +55,7 @@ export class DialView {
         }
         lastWheelEvent = now;
         if (gestureSpun) return;
-        wheelSum += e.deltaY;
+        wheelSum += wheelPixels(e);
         if (Math.abs(wheelSum) < WHEEL_STEP) return;
         gestureSpun = true;
         onSpin(i, (Number(cells[3].dataset.to) + (wheelSum > 0 ? 1 : -1) + RING_SIZE) % RING_SIZE);

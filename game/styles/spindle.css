@@ -229,4 +229,4 @@ body.shot *, body.shot *::before, body.shot *::after { animation: none !importan
 .word-chip.more-chip { background: transparent; color: var(--muted); border: 1px dashed #4a5a52; }
 .readout-caption > span:first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 8px; }
 .hint-btn { white-space: nowrap; flex: none; }
-.banner .words.many { font-size: 13.5px; }
+.banner .words.many { font-size: 13.5px; line-height: 1.2; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-overflow: clip; }
